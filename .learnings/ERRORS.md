@@ -1,5 +1,7 @@
 # 构建经验
 
+- Forge 1.20.1 的 `renderComponentTooltipFromElements` 会把调用者提供的列表直接交给可编辑的 `RenderTooltipEvent.GatherComponents`。Neo ECO AE 20.5.9 用 `List.of` 传入自定义组件，JEI 提示监听器追加时会崩溃。应在 Forge 渲染入口复制为可写列表，并用不可变输入验证原有组件与追加提示都能渲染。见 [SH-Better-UI #133](https://github.com/dishanhai/SH-Better-UI/issues/133)。
+
 - PCL 开启版本隔离时，语音取物在当前实例的 `config/sh_common_lib/voice/` 中查找 Whisper 和多语言模型。看到缺少组件提示时，先按运行中的客户端目录核对文件。Windows 的 ZIP 将程序和依赖 DLL 放在 `Release/`，安装后须位于同一目录。F4 每次开始时检查依赖，补齐后即可重试。
 
 - 替换已注册的玩偶外观时，核对玩家实际指向的方块 ID。此次山海的立体实验版有 24 个部件，旧版有 41 个。用方块状态和物品引用追到最终模型，再对照实例所加载的 JAR 核验几何、UV 及透明皮肤；仅导出 Blockbench 工程或更新另一位贡献者的模型不会替换山海摆件。
@@ -97,6 +99,7 @@
 - Quick Play 可能在启动浮层的完成回调内同步开始读档。启动分析在实际进世界前结束，避免把读档同时记入启动报告和世界报告。
 
 - 小窗口 HUD 的分数缩放会破坏 Minecraft 位图字形的细笔画。自动排版优先按物理像素对齐，并以原版字高作为省略数据行的默认阈值。小窗口或分数像素缩放时关闭字形柔边，继续独立绘制玻璃背景。验收用 F2 原始帧比较，避免窗口截图的二次缩放掩盖差异。
+- 验证 FCS 动态色板时，对照色板长度和文字对应的取样步长，选择不同周期相位。十字符的「SHCLIB HUD」使用十色山海朝霞色板时每 500 毫秒循环，取样 0 和 1000 毫秒会得到相同的颜色。
 
 - NeoForge 离线构建若缺少 Modrinth 的 Mekanism 和 Applied Mekanistics 缓存，可分别通过 `-PmekanismJar` 和 `-PappliedMekanisticsJar` 指向对应版本的本地 JAR 后重跑。
 
@@ -116,6 +119,7 @@
 - 两端 Gradle 项目位于公用库根目录的子目录，引用同级模组产物要从各子项目向上两级。两端的原版副手索引均由 `Inventory.SLOT_OFFHAND` 提供。
 - SH-Better-UI 使用本地 JAR 依赖时，版本对应的文件缺失可能直到 Java 编译阶段才表现为大量类找不到；应核对两端配置版本及实际产物路径，并同步检查模组元数据中的最低版本。
 - 移植 JEI 取无限盘时，需同时验证供给行为和元件工作台的编辑入口。AE2 创造存储元件可从工作台追加过滤项，单材料无限盘应使用独立物品、单目标数据组件和 AE2 存储元件处理器。交付时同步检查悬停提示和可复制的项目相对路径。
+- AE2 的库存计数使用材料基础单位。无限盘申报 `Long.MAX_VALUE` 时，同种材料的普通库存或第二张无限盘会使原版 AE2 累加溢出。三端的逐项累加和批量合并都经过 `VariantCounter.add`，可在这里限制正向累加的上界。
 - 双端开发客户端并行运行时，Forge 1.20.1 曾在 `RenderSystem.limitDisplayFPS` 中触发 `glfw.dll` 访问冲突。保留 `hs_err_pid*.log`，关闭另一端后单独复测，再判断是否与功能改动有关。
 - 使用同级 SH-Better-UI 产物时，Forge `reobfJar` 曾报 `zip END header not found`，NeoForge 开发客户端也曾在运行中找不到产物随后确认含有的 `NativeInput$Key`。先核对 JAR 的 ZIP 校验及所需类，再用 `-PshBetterUiJar` 固定校验过的副本跑构建和客户端，避免同级产物被重写。
 
