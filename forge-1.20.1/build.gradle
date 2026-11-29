@@ -60,10 +60,10 @@ minecraft {
             workingDirectory file("run/${name}")
             mods { sh_common_lib { source sourceSets.main } }
             arg '-mixin.config=sh_common_lib.trash_create.mixins.json'
+            arg '-mixin.config=sh_common_lib.jei_ae2.mixins.json'
         }
         client {
             arg '-mixin.config=sh_common_lib.loading.mixins.json'
-            arg '-mixin.config=sh_common_lib.jei_ae2.mixins.json'
             arg '-mixin.config=sh_common_lib.extendedae.mixins.json'
         }
         server { args '--nogui' }

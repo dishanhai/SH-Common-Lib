@@ -27,7 +27,7 @@ public record InfinityCellInventory(Component description, AEKey key) implements
 
     @Override
     public void getAvailableStacks(KeyCounter out) {
-        out.add(key, (long) Integer.MAX_VALUE * key.getAmountPerUnit());
+        out.add(key, Long.MAX_VALUE);
     }
 
     @Override
