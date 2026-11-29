@@ -466,6 +466,7 @@
   "hud.sh_common_lib.player_info.group.ae2": "AE2",
   "hud.sh_common_lib.player_info.group.ftb": "FTB",
   "hud.sh_common_lib.player_info.group.runtime": "Runtime",
+  "hud.sh_common_lib.player_info.title": "SHCLIB HUD",
   "hud.sh_common_lib.player_info.group.controls": "Shortcuts",
   "screen.sh_common_lib.control_center.hud_item.ftb_quests": "Visible Quest Progress",
   "screen.sh_common_lib.control_center.hud_item.ftb_team": "Current Team",

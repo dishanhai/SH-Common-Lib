@@ -28,7 +28,9 @@ final class PlayerInfoHudLayout {
 
     private final Font font;
     private final List<Row> rows;
+    private final UiHudPanel.Row title;
     private final List<UiHudPanel.Row> shortcuts;
+    private final Panel essentials;
     private final Component pageKeys;
     private final boolean titles, separators;
     private final Map<HudGroups.Group, Row> headings;
@@ -39,11 +41,13 @@ final class PlayerInfoHudLayout {
                         boolean titles, boolean separators) {
         this.font = font;
         this.rows = List.copyOf(rows);
+        this.title = new UiHudPanel.Row(GraphicIcon.INFO, 0, HudText.title());
         this.shortcuts = List.copyOf(shortcuts);
         this.pageKeys = pageKeys;
         this.titles = titles;
         this.separators = separators;
         this.headings = headings();
+        this.essentials = panel(List.of(), null, Map.of());
     }
 
     View fit(int width, int height, int usableHeight, int scalePercent, double guiScale, int page) {
@@ -59,28 +63,42 @@ final class PlayerInfoHudLayout {
         return lastView;
     }
 
+    View fitEssentials(int width, int height, int scalePercent) {
+        var body = essentials.body();
+        return new View(body, body.fit(width, height, scalePercent / 100f),
+                rows.size(), 1, essentials.boundaries(), body.fit(Integer.MAX_VALUE, Integer.MAX_VALUE, 1f).width());
+    }
+
     private View layout(Viewport viewport) {
         float requested = viewport.scalePercent() / 100f;
         float minimum = Math.min(requested, NATIVE_TEXT_SCALE);
-        int budgetWidth = (int) (viewport.width() * WIDTH_SHARE);
-        int budgetHeight = Math.min(viewport.usableHeight(), (int) (viewport.height() * HEIGHT_SHARE));
-        // Measure the panel's fixed icon column, padding and margins at the minimum readable scale.
+        if (!fits(essentials, viewport.width(), viewport.usableHeight(), minimum)) {
+            return fitEssentials(viewport.width(), viewport.usableHeight(), viewport.scalePercent());
+        }
+        // The full title and both key bindings can claim space beyond the normal panel budget.
+        var essentialSize = essentials.body().fit(Integer.MAX_VALUE, Integer.MAX_VALUE, 1f);
         var emptyPanel = new UiHudPanel(font, List.of());
         var emptySize = emptyPanel.fit(Integer.MAX_VALUE, Integer.MAX_VALUE, 1f);
+        var usable = emptyPanel.fit(viewport.width(), viewport.usableHeight(), Float.MIN_NORMAL);
+        int marginWidth = viewport.width() - usable.width() - usable.travelX();
+        int marginHeight = viewport.usableHeight() - usable.height() - usable.travelY();
+        int budgetWidth = Math.max((int) (viewport.width() * WIDTH_SHARE),
+                marginWidth + (int) Math.ceil(essentialSize.width() * minimum));
+        int budgetHeight = Math.max(Math.min(viewport.usableHeight(), (int) (viewport.height() * HEIGHT_SHARE)),
+                marginHeight + (int) Math.ceil(essentialSize.height() * minimum));
         var available = emptyPanel.fit(budgetWidth, budgetHeight, Float.MIN_NORMAL);
         int availableWidth = available.width() + available.travelX();
         int textWidth = Math.max(0, (int) Math.floor(availableWidth / (double) minimum) - emptySize.width());
         var shortened = rows.stream().map(row -> new Row(truncate(row.content(), textWidth), row.priority(), row.group())).toList();
         var shortHeadings = new EnumMap<HudGroups.Group, Row>(HudGroups.Group.class);
         headings.forEach((group, row) -> shortHeadings.put(group, new Row(truncate(row.content(), textWidth), 0, group)));
-        var shortenedPanel = panel(shortened, null, shortHeadings, textWidth);
+        var shortenedPanel = panel(shortened, null, shortHeadings);
         var footer = new Row(pageNotice(rows.size(), rows.size(), rows.size(), textWidth), 0, HudGroups.Group.CONTROLS);
-        if (!rows.isEmpty() && !shortHeadings.isEmpty() && !fits(shortenedPanel, budgetWidth, budgetHeight, minimum)
-                && !fits(panel(shortened.subList(0, 1), footer.content(), shortHeadings, textWidth),
-                        budgetWidth, budgetHeight, minimum)) {
-            // Let the data and shortcuts use the available height before shrinking the whole panel.
+        if (!shortHeadings.isEmpty() && !fits(shortenedPanel, budgetWidth, budgetHeight, minimum)
+                && (rows.isEmpty() || !fits(panel(shortened.subList(0, 1), footer.content(), shortHeadings),
+                        budgetWidth, budgetHeight, minimum))) {
             shortHeadings.clear();
-            shortenedPanel = panel(shortened, null, shortHeadings, textWidth);
+            shortenedPanel = panel(shortened, null, shortHeadings);
         }
         if (rows.isEmpty() || fits(shortenedPanel, budgetWidth, budgetHeight, minimum)) {
             return place(shortenedPanel, viewport, budgetWidth, budgetHeight, requested, 0, 1, emptySize.width(), textWidth);
@@ -97,7 +115,7 @@ final class PlayerInfoHudLayout {
         }
         // UiHudPanel has uniform-height rows and its width is the widest label. Measure each
         // candidate label once instead of rebuilding and remeasuring a panel for every trial.
-        var baseSize = panel(List.of(), null, shortHeadings, textWidth).body().fit(Integer.MAX_VALUE, Integer.MAX_VALUE, 1f);
+        var baseSize = panel(List.of(), null, shortHeadings).body().fit(Integer.MAX_VALUE, Integer.MAX_VALUE, 1f);
         int rowHeight = new UiHudPanel(font, List.of(rows.get(0).content())).fit(Integer.MAX_VALUE, Integer.MAX_VALUE, 1f).height() - emptySize.height();
         var rowFit = new HudRowFit<Row>(baseSize.width(), baseSize.height(), emptySize.width(),
                 rowHeight,
@@ -109,13 +127,14 @@ final class PlayerInfoHudLayout {
             var pageFooter = pages.pages().size() == 1
                     ? truncate(notice(noticeKey, pages.omitted()), textWidth)
                     : pageNotice(selected + 1, pages.pages().size(), pages.omitted(), textWidth);
-            return place(panel(pages.pages().get(selected), pageFooter, shortHeadings, textWidth), viewport, budgetWidth, budgetHeight,
+            return place(panel(pages.pages().get(selected), pageFooter, shortHeadings), viewport, budgetWidth, budgetHeight,
                     requested, pages.omitted(), pages.pages().size(), emptySize.width(), textWidth);
         }
         var result = TextFit.selectRows(shortened, Row::priority, rowFit, new Row(truncate(notice, textWidth), 0, HudGroups.Group.CONTROLS));
         hidden = result.omitted();
-        return place(panel(result.visible(), truncate(notice(noticeKey, hidden), textWidth), shortHeadings, textWidth),
-                viewport, budgetWidth, budgetHeight, requested, hidden, 1, emptySize.width(), textWidth);
+        var limited = panel(result.visible(), truncate(notice(noticeKey, hidden), textWidth), shortHeadings);
+        if (!fits(limited, budgetWidth, budgetHeight, minimum)) limited = essentials;
+        return place(limited, viewport, budgetWidth, budgetHeight, requested, hidden, 1, emptySize.width(), textWidth);
     }
 
     private UiHudPanel.Row truncate(UiHudPanel.Row row, int width) {
@@ -143,13 +162,16 @@ final class PlayerInfoHudLayout {
                 headings::get, lines && separators);
     }
 
-    private Panel panel(List<Row> rows, UiHudPanel.Row notice, Map<HudGroups.Group, Row> headings, int textWidth) {
+    private Panel panel(List<Row> rows, UiHudPanel.Row notice, Map<HudGroups.Group, Row> headings) {
         var entries = new ArrayList<Row>(rows);
-        for (var shortcut : shortcuts) entries.add(new Row(truncate(shortcut, textWidth), 0, HudGroups.Group.CONTROLS));
+        for (var shortcut : shortcuts) entries.add(new Row(shortcut, 0, HudGroups.Group.CONTROLS));
         if (notice != null) entries.add(new Row(notice, 0, HudGroups.Group.CONTROLS));
         var plan = sections(entries, headings, true, true);
-        var visible = plan.rows().stream().map(Row::content).toList();
-        return new Panel(new UiHudPanel(font, visible, 0, ROW_ICON_SIZE), visible, plan.boundaries());
+        var visible = new ArrayList<UiHudPanel.Row>(plan.rows().size() + 1);
+        visible.add(title);
+        for (var row : plan.rows()) visible.add(row.content());
+        var boundaries = plan.boundaries().stream().map(index -> index + 1).toList();
+        return new Panel(new UiHudPanel(font, visible, 0, ROW_ICON_SIZE), List.copyOf(visible), boundaries);
     }
 
     private static boolean fits(Panel panel, int width, int height, float scale) {

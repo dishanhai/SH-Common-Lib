@@ -207,16 +207,20 @@ public final class PlayerInfoHud {
 
     public void render(HudService.Frame frame) {
         Minecraft client = Minecraft.getInstance();
-        if (!settings.enabled() || debugVisible.getAsBoolean()
-                || client.player == null || client.level == null) return;
+        if (!settings.enabled() || client.player == null || client.level == null) return;
 
-        var view = sample(client).fit(frame.width(), frame.height(), frame.height(), settings.scalePercent(),
-                client.getWindow().getGuiScale(), pageIndex, pageWidths);
-        pageCount = view.pages();
-        pageIndex = Math.floorMod(pageIndex, pageCount);
+        boolean debug = debugVisible.getAsBoolean();
+        var sampled = sample(client);
+        var view = debug ? sampled.fitEssentials(frame.width(), frame.height(), settings.scalePercent())
+                : sampled.fit(frame.width(), frame.height(), frame.height(), settings.scalePercent(),
+                        client.getWindow().getGuiScale(), pageIndex, pageWidths);
+        if (!debug) {
+            pageCount = view.pages();
+            pageIndex = Math.floorMod(pageIndex, pageCount);
+        }
         var placement = view.placement();
         int x = placement.x(settings.x());
-        int y = placement.y(settings.y());
+        int y = placement.y(debug ? 1 : settings.y());
         view.panel().draw(frame.graphics(), client.font, frame.preferences(), x, y, placement.scale(), TEXT_SAMPLE);
         view.drawSeparators(frame.graphics(), client.font, x, y, frame.preferences());
     }

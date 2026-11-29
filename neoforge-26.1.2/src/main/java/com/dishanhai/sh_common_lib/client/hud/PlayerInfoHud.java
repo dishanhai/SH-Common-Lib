@@ -204,16 +204,21 @@ public final class PlayerInfoHud {
 
     public void render(GuiGraphicsExtractor graphics) {
         Minecraft client = Minecraft.getInstance();
-        if (!settings.enabled() || client.options.hideGui || debugVisible.getAsBoolean()
+        if (!settings.enabled() || client.options.hideGui
                 || client.player == null || client.level == null) return;
 
-        var view = sample(client).fit(graphics.guiWidth(), graphics.guiHeight(), graphics.guiHeight(), settings.scalePercent(),
-                client.getWindow().getGuiScale(), pageIndex, pageWidths);
-        pageCount = view.pages();
-        pageIndex = Math.floorMod(pageIndex, pageCount);
+        boolean debug = debugVisible.getAsBoolean();
+        var sampled = sample(client);
+        var view = debug ? sampled.fitEssentials(graphics.guiWidth(), graphics.guiHeight(), settings.scalePercent())
+                : sampled.fit(graphics.guiWidth(), graphics.guiHeight(), graphics.guiHeight(), settings.scalePercent(),
+                        client.getWindow().getGuiScale(), pageIndex, pageWidths);
+        if (!debug) {
+            pageCount = view.pages();
+            pageIndex = Math.floorMod(pageIndex, pageCount);
+        }
         var placement = view.placement();
         int x = placement.x(settings.x());
-        int y = placement.y(settings.y());
+        int y = placement.y(debug ? 1 : settings.y());
         view.panel().draw(graphics, client.font, x, y, placement.scale());
         view.drawSeparators(graphics, client.font, x, y);
     }

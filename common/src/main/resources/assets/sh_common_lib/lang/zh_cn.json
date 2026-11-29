@@ -498,6 +498,7 @@
   "hud.sh_common_lib.player_info.group.ae2": "AE2",
   "hud.sh_common_lib.player_info.group.ftb": "FTB",
   "hud.sh_common_lib.player_info.group.runtime": "运行环境",
+  "hud.sh_common_lib.player_info.title": "SHCLIB HUD",
   "hud.sh_common_lib.player_info.group.controls": "快捷键",
   "screen.sh_common_lib.control_center.hud_item.ftb_quests": "可见任务进度",
   "screen.sh_common_lib.control_center.hud_item.ftb_team": "当前团队",

@@ -2,6 +2,7 @@
 package com.dishanhai.sh_common_lib.client.hud;
 
 import com.dishanhai.sh_better_ui.client.gui.text.UiHudRichText;
+import com.dishanhai.sh_better_ui.client.gui.text.UiTextEffects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.CommonComponents;
@@ -12,6 +13,11 @@ import java.util.Optional;
 
 final class HudText {
     private HudText() {}
+
+    static Component title() {
+        return UiTextEffects.applyNamed(Component.translatable(PlayerInfoHud.LANG + "title")
+                .withStyle(ChatFormatting.BOLD), "sh_better_ui:shanhai_dawn", "");
+    }
 
     static Component truncate(Font font, Component text, int width) {
         if (font.width(text) <= width) return text;
