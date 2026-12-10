@@ -46,6 +46,8 @@ Windows 命令提示符可用 `gradlew.bat build`。成品在对应目录的 `bu
 
 Windows 下可在项目根目录运行 `build-all.bat` 构建三个版本。将 `JAVA_HOME` 设为 Java 21，如果 Gradle 无法自动发现 Java 25，则用 `JAVA25_HOME` 指定其安装目录。脚本会把通用参数传给三个构建。单独指定 SH-Better-UI 版本或 JAR 时，请调用对应版本的 Gradle 构建命令。
 
+Windows 构建脚本用绿色显示成功、红色显示失败、青色标记测试阶段，普通提示沿用终端颜色。重定向日志保留文字状态。
+
 ### GitHub Actions
 
 - **Build SH-Common-Lib (Manual)**：在 [Actions](https://github.com/dishanhai/SH-Common-Lib/actions) 选择工作流，点击 **Run workflow** 后选择分支。不需要创建 PR。工作流须先进入默认分支，旧分支须同步默认分支上的 CI 配置再运行。
